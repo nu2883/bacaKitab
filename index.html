@@ -856,7 +856,7 @@
   </div>
 
   <!-- ===================== KUIS KAMUS ===================== -->
-  <div v-if="showDictQuiz" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60">
+  <div v-if="showDictQuiz" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-60">
     <div class="bg-white w-[92%] max-w-sm rounded-2xl shadow-2xl overflow-hidden">
 
       <!-- ── LAYAR HASIL AKHIR ── -->
@@ -970,7 +970,7 @@
       <br>
     </div>
     <div class="flex justify-between items-center border-b pb-2 mb-4 mt-2">
-      <div class="text-lg font-semibold">Teks Arab Interaktif</div>
+      <div class="text-lg font-semibold ">Teks Arab Interaktif</div>
       <div class="flex gap-2">
         <button @click="copyArabicText" :disabled="dataAwal.length===0"
           class="px-3 py-1 rounded bg-blue-600 text-white text-sm disabled:opacity-40">📋 Salin Teks Arab</button>
@@ -981,7 +981,7 @@
     <div v-if="dataAwal.length===0" class="p-8 text-center text-gray-600 italic">
       Tekan <strong>Load Data</strong> atau <strong>Scan Gambar</strong> untuk memulai.
     </div>
-    <div v-else class="page-paragraph" :style="{ fontSize: fontSizeArabic + 'px' }" aria-live="polite">
+    <div v-else class="page-paragraph mt-2" :style="{ fontSize: fontSizeArabic + 'px' }" aria-live="polite">
       <template v-for="(item, idx) in dataAwal">
         <div v-if="item.noHarokat === 'NL' || item.arab === 'NL'"
           :key="'nl-'+idx" class="w-full" style="height:2rem; margin-bottom:0.5rem; border-top:1px dashed rgba(0,0,0,0.08)"></div>
@@ -2203,16 +2203,13 @@ Teks Arab yang dianalisis (baris baru pada teks ini menandai pergantian kalimat/
         }
       },
 
-
-      
-      /* ---- Sync kamus ke Google Sheet (table: dataKamus) ---- */
-// Header Sheet: No. | user | KataArab | Arti | NoHarokat | Kedudukan | Latin | HarakatSalah1 | HarakatSalah2 | hal
-// Anti-dobel: baca Sheet -> kirim tiap kata MAKSIMAL SEKALI -> tunggu -> verifikasi.
-// Kata yang gagal/tidak pasti tidak dikirim ulang di run yang sama (bisa jadi sebenarnya sudah masuk).
+/* ---- Sync kamus ke Google Sheet (table: dataKamus) ---- */
+// Header Sheet: id | user | KataArab | Arti | NoHarokat | Kedudukan | Latin | HarakatSalah1 | HarakatSalah2 | hal
+// id = timestamp kata. Anti-dobel: tiap kata dikirim MAKSIMAL SEKALI, lalu verifikasi + dedupe otomatis.
 async syncDictionaryToSheet() {
   if (this.isSyncingDict) { console.warn('[SYNC] Dibatalkan: sync masih berjalan'); return; }
 
-  // Kunci antar-tab / antar-jendela (kedaluwarsa 5 menit kalau tab tertutup di tengah jalan)
+  // Kunci antar-tab (kedaluwarsa 5 menit kalau tab tertutup di tengah jalan)
   const LOCK_KEY = 'kamusSyncLock';
   const lockTs = Number(localStorage.getItem(LOCK_KEY) || 0);
   if (lockTs && Date.now() - lockTs < 5 * 60 * 1000) {
@@ -2236,7 +2233,7 @@ async syncDictionaryToSheet() {
 
   const nk = k => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
   const ALIAS = {
-    no: ['no'], user: ['user'], arab: ['kataarab', 'arab'], arti: ['arti'],
+    no: ['id', 'no'], user: ['user'], arab: ['kataarab', 'arab'], arti: ['arti'],
     noHarokat: ['noharokat', 'noharakat'], kedudukan: ['kedudukan', 'kedudukannahwu'],
     latin: ['latin'], harakatSalah1: ['harakatsalah1'], harakatSalah2: ['harakatsalah2'], hal: ['hal']
   };
@@ -2245,6 +2242,11 @@ async syncDictionaryToSheet() {
     return '';
   };
   const getArab = r => norm(pick(r, 'arab'));
+
+  let totalInserted = 0, importedToLS = 0, lastError = '';
+  const failed = [];   // kata yang ditolak
+  const unsure = [];   // hasil tidak pasti (jaringan/HTTP)
+  let missing = '?', dupes = 0, dedupeInfo = null;
 
   console.group(TAG + ' MULAI ' + new Date().toLocaleTimeString());
   log('User:', USER_ID, '| Jumlah kata di LS (mentah):', this.myDictionary.length);
@@ -2265,7 +2267,7 @@ async syncDictionaryToSheet() {
   // Return: 'ok' | 'rejected' (jelas ditolak script) | 'unknown' (jaringan/HTTP, mungkin sudah masuk)
   const insertOne = async (item) => {
     const payload = {
-      'No.':           fill(item.timestamp || Date.now()),
+      'id':            fill(item.timestamp || Date.now()),
       'user':          fill(USER_ID),
       'KataArab':      fill(item.arab),
       'Arti':          fill(item.arti),
@@ -2304,27 +2306,23 @@ async syncDictionaryToSheet() {
     return 'ok';
   };
 
-  let totalInserted = 0, importedToLS = 0, lastError = '';
-  const failed = [];   // kata yang ditolak
-  const unsure = [];   // kata dengan hasil tidak pasti (jaringan/HTTP)
-
   try {
-    // 1) Baca Sheet
+    // ================= 1) Baca Sheet =================
     this.dictSyncStatus = 'Membaca Sheet...';
     const sheetRows = await readSheet();
     const sheetArabSet = new Set(sheetRows.map(getArab).filter(Boolean));
     const localArabSet = new Set(this.myDictionary.map(d => norm(d.arab)).filter(Boolean));
     log(`Sheet: ${sheetArabSet.size} kata unik | LS: ${localArabSet.size} kata unik`);
 
-    // 2) Sheet -> LS
+    // ================= 2) Sheet -> LS =================
     const now = Date.now();
     sheetRows.forEach((row, i) => {
       const arab = getArab(row);
       if (!arab || localArabSet.has(arab)) return;
-      const noVal = pick(row, 'no');
-      const ts = Number(noVal);
+      const idVal = pick(row, 'no');
+      const ts = Number(idVal);
       this.myDictionary.unshift({
-        no: noVal, arab: arab,
+        no: idVal, arab: arab,
         arti: pick(row, 'arti'), noHarokat: pick(row, 'noHarokat'),
         kedudukan: pick(row, 'kedudukan'), latin: pick(row, 'latin'),
         harakatSalah1: pick(row, 'harakatSalah1'), harakatSalah2: pick(row, 'harakatSalah2'),
@@ -2338,7 +2336,7 @@ async syncDictionaryToSheet() {
     localStorage.setItem('myDictionary', JSON.stringify(this.myDictionary));
     log(`Sheet -> LS: ${importedToLS} kata baru`);
 
-    // 3) LS -> Sheet: unik per kata Arab, tiap kata dicoba SEKALI
+    // ================= 3) LS -> Sheet (tiap kata SEKALI) =================
     const seen = new Set();
     const toInsert = this.myDictionary.filter(d => {
       const a = norm(d.arab);
@@ -2367,6 +2365,31 @@ async syncDictionaryToSheet() {
       }
       await sleep(700);
     }
+
+    // ================= 4) Verifikasi akhir =================
+    this.dictSyncStatus = 'Verifikasi...';
+    await sleep(2000); // beri waktu Sheet menyimpan
+    const rows = await readSheet();
+
+    const keyOf = r => norm(pick(r, 'user')) + '||' + getArab(r);
+    const keys = rows.filter(r => getArab(r)).map(keyOf);
+    const keySet = new Set(keys);
+    dupes = keys.length - keySet.size;
+
+    const sheetArabFinal = new Set(rows.map(getArab).filter(Boolean));
+    const uniqLocal = new Set(this.myDictionary.map(d => norm(d.arab)).filter(Boolean));
+    const missingList = [...uniqLocal].filter(a => !sheetArabFinal.has(a));
+    missing = missingList.length;
+    log(`Verifikasi: Sheet ${sheetArabFinal.size} kata unik (${dupes} baris dobel), LS ${uniqLocal.size} unik, belum masuk ${missing}`);
+    if (missing) warn('Belum ada di Sheet:', missingList);
+
+    // ================= 5) Dedupe otomatis (hanya kalau ada dobel) =================
+    if (dupes > 0) {
+      warn(`Ada ${dupes} baris dobel di Sheet, menjalankan dedupe...`);
+      dedupeInfo = await this.dedupeKamusSheet(rows);
+      log(`Dedupe: ${dedupeInfo.removed} dihapus, ${dedupeInfo.skipped} dilewati, ${dedupeInfo.failed} gagal`);
+      dupes = dedupeInfo.skipped + dedupeInfo.failed; // sisa yang belum beres
+    }
   } catch (e) {
     err('ERROR:', e);
     lastError = e.message;
@@ -2377,42 +2400,136 @@ async syncDictionaryToSheet() {
     localStorage.removeItem(LOCK_KEY);
   }
 
-  // ---------- Verifikasi akhir (beri waktu Sheet menyimpan) ----------
-  let missing = '?', dupes = 0;
-  try {
-    await sleep(2000);
-    const rows = await readSheet();
-    const arabs = rows.map(getArab).filter(Boolean);
-    const s = new Set(arabs);
-    dupes = arabs.length - s.size;
-    const uniqLocal = new Set(this.myDictionary.map(d => norm(d.arab)).filter(Boolean));
-    const missingList = [...uniqLocal].filter(a => !s.has(a));
-    missing = missingList.length;
-    log(`Verifikasi: Sheet ${s.size} unik (${dupes} baris dobel), LS ${uniqLocal.size} unik, belum masuk ${missing}`);
-    if (missing) warn('Belum ada di Sheet:', missingList);
-    if (dupes) warn(`Ada ${dupes} baris dobel di Sheet. Bersihkan manual (lihat catatan removeDuplicates).`);
-  } catch (e) {
-    err('Verifikasi akhir gagal:', e.message);
-  }
-
-  log(`SELESAI. terkirim=${totalInserted}, masuk LS=${importedToLS}, ditolak=${failed.length}, tidak pasti=${unsure.length}, belum masuk=${missing}, dobel di Sheet=${dupes}`);
+  log(`SELESAI. terkirim=${totalInserted}, masuk LS=${importedToLS}, ditolak=${failed.length}, tidak pasti=${unsure.length}, belum masuk=${missing}, dobel tersisa=${dupes}`);
   console.groupEnd();
 
   const parts = [];
   if (totalInserted) parts.push(`${totalInserted} kata terkirim`);
   if (importedToLS)  parts.push(`${importedToLS} kata masuk kamus lokal`);
+  if (dedupeInfo && dedupeInfo.removed) parts.push(`${dedupeInfo.removed} baris dobel dihapus`);
   if (failed.length) parts.push(`${failed.length} ditolak`);
   if (unsure.length) parts.push(`${unsure.length} belum pasti (jalankan sync lagi)`);
-  if (dupes)         parts.push(`${dupes} baris dobel di Sheet`);
+  if (dupes)         parts.push(`${dupes} baris dobel belum terhapus`);
   if (missing === 0) parts.push('Sheet sudah sama dengan LS');
   else if (missing !== '?') parts.push(`${missing} kata belum masuk` + (lastError ? ` (${lastError})` : ''));
 
+  const allGood = missing === 0 && !dupes;
   this.showToastNotification(
-    parts.length ? (missing === 0 && !dupes ? '✅ ' : '⚠️ ') + parts.join(', ') + '.' : 'Sudah sinkron, tidak ada yang baru.',
-    missing === 0 && !dupes ? 'green' : 'orange'
+    parts.length ? (allGood ? '✅ ' : '⚠️ ') + parts.join(', ') + '.' : 'Sudah sinkron, tidak ada yang baru.',
+    allGood ? 'green' : 'orange'
   );
 },
       
+
+      // Hapus baris dobel di Sheet (kunci: user + KataArab).
+// - id berbeda: simpan id terkecil, hapus sisanya.
+// - id SAMA: delete sekali; kalau kata hilang semua, kirim ulang satu baris.
+// Diulang maksimal 3 putaran, hasilnya diverifikasi dengan baca ulang Sheet.
+async dedupeKamusSheet(rowsAwal) {
+  const TAG = '[DEDUPE]';
+  const norm  = s => String(s === undefined || s === null ? '' : s).normalize('NFC').trim();
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const nk = k => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const val = (row, names) => {
+    for (const k of Object.keys(row)) if (names.includes(nk(k))) return norm(row[k]);
+    return '';
+  };
+  const keyOf = r => val(r, ['user']) + '||' + val(r, ['kataarab', 'arab']);
+  const idOf  = r => val(r, ['id', 'no']);
+
+  const readRows = async () => {
+    const res = await fetch(`${this.insertUrlBase}?action=read&table=dataKamus&_=${Date.now()}`, { cache: 'no-store' });
+    const parsed = JSON.parse(await res.text());
+    return Array.isArray(parsed) ? parsed : (parsed.data || []);
+  };
+  const groupRows = (rows) => {
+    const g = new Map();
+    rows.forEach(r => {
+      if (!val(r, ['kataarab', 'arab'])) return;
+      const k = keyOf(r);
+      if (!g.has(k)) g.set(k, []);
+      g.get(k).push(r);
+    });
+    return g;
+  };
+  const callDelete = async (id) => {
+    const r = await fetch(`${this.insertUrlBase}?action=delete&table=dataKamus&id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+    const t = await r.text();
+    console.log(TAG, `delete id=${id} <- HTTP ${r.status}:`, t);
+    let j = null; try { j = JSON.parse(t); } catch (e) {}
+    if (!r.ok || (j && (j.error || j.success === false))) throw new Error(t.slice(0, 150));
+  };
+  const callInsert = async (row) => {
+    const payload = {};
+    Object.keys(row).forEach(k => { const s = norm(row[k]); payload[k] = s === '' ? '-' : s; });
+    const r = await fetch(`${this.insertUrlBase}?action=insert&table=dataKamus&data=${encodeURIComponent(JSON.stringify(payload))}`, { cache: 'no-store' });
+    const t = await r.text();
+    console.log(TAG, 'insert ulang <-', t);
+    let j = null; try { j = JSON.parse(t); } catch (e) {}
+    if (!r.ok || (j && (j.error || j.success === false))) throw new Error(t.slice(0, 150));
+  };
+
+  const result = { removed: 0, skipped: 0, failed: 0 };
+  try {
+    let rows = rowsAwal || await readRows();
+
+    for (let pass = 1; pass <= 3; pass++) {
+      const dupGroups = [...groupRows(rows).entries()].filter(([, list]) => list.length > 1);
+      if (!dupGroups.length) { rows = null; break; }
+      console.log(TAG, `Putaran ${pass}: ${dupGroups.length} kata dobel`);
+
+      const snapshots = []; // untuk kirim ulang kalau kata hilang semua
+      let n = 0;
+      for (const [key, list] of dupGroups) {
+        list.sort((a, b) => Number(idOf(a)) - Number(idOf(b)));
+        const keepId = idOf(list[0]);
+        const extraIds = [...new Set(list.slice(1).map(idOf).filter(id => id && id !== '-' && id !== keepId))];
+        const targets = extraIds.length ? extraIds : (keepId && keepId !== '-' ? [keepId] : []);
+        if (!targets.length) { console.warn(TAG, `Dilewati (id kosong): ${key}`); continue; }
+
+        snapshots.push({ key, row: list[0], sameId: !extraIds.length });
+        for (const id of targets) {
+          n++;
+          this.dictSyncStatus = `Hapus dobel (putaran ${pass}) #${n}`;
+          try { await callDelete(id); result.removed++; }
+          catch (e) { result.failed++; console.error(TAG, `gagal hapus id=${id}:`, e.message); }
+          await sleep(700);
+        }
+      }
+
+      // Baca ulang: kalau ada kata yang hilang semua, kirim ulang satu baris
+      await sleep(1500);
+      rows = await readRows();
+      const now = groupRows(rows);
+      for (const s of snapshots) {
+        if (!now.has(s.key)) {
+          console.warn(TAG, `Kata hilang semua setelah delete, kirim ulang: ${s.key}`);
+          try { await callInsert(s.row); result.removed--; } // satu baris dikembalikan
+          catch (e) { result.failed++; console.error(TAG, 'gagal kirim ulang:', e.message); }
+          await sleep(700);
+        }
+      }
+      await sleep(1500);
+      rows = await readRows();
+    }
+
+    // Hitung sisa dobel setelah semua putaran
+    if (rows) {
+      const sisa = [...groupRows(rows).values()].filter(l => l.length > 1).length;
+      result.skipped = sisa;
+      if (sisa) console.warn(TAG, `${sisa} kata masih dobel setelah 3 putaran`);
+    }
+  } catch (e) {
+    console.error(TAG, 'ERROR:', e.message);
+    result.failed++;
+  } finally {
+    this.dictSyncStatus = '';
+  }
+  if (result.removed < 0) result.removed = 0;
+  return result;
+},
+
+
 /* ---- Putar audio kamus ---- */
       // Putar satu kata saja (tombol ▶️ di tiap baris)
       playDictWord(item) {
