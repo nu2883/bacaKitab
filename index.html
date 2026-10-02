@@ -1268,6 +1268,7 @@
 
         // Sync kamus ke Google Sheet
         isSyncingDict: false,
+        dictSyncStatus: '',
       };
     },
 
@@ -2189,10 +2190,16 @@ Teks Arab yang dianalisis (baris baru pada teks ini menandai pergantian kalimat/
         if (this.myDictionary.some(d => d.arab === item.arab))
           return this.showToastNotification('Sudah ada di kamus.', 'orange');
         const kode = this.noHalamanFinal || this.noHalaman || null;
-        this.myDictionary.unshift({ ...item, timestamp: Date.now(), hal: kode, syncedToSheet: false });
+        const newItem = { ...item, timestamp: Date.now(), hal: kode, syncedToSheet: false };
+        this.myDictionary.unshift(newItem);
         localStorage.setItem('myDictionary', JSON.stringify(this.myDictionary));
         this.showToastNotification('Disimpan ke kamus.', 'green');
         this.closeBubble();
+
+        // Langsung coba kirim ke Sheet juga di background — tidak memblokir UI,
+        // dan tidak mengganggu dengan toast error kalau gagal (tombol Sync manual
+        // tetap bisa dipakai nanti sebagai cadangan kalau auto-sync ini gagal).
+        this._autoSyncOneWord(newItem);
       },
       removeFromDictionaryByTimestamp(ts) {
         const i = this.myDictionary.findIndex(d => d.timestamp === ts);
@@ -2201,6 +2208,62 @@ Teks Arab yang dianalisis (baris baru pada teks ini menandai pergantian kalimat/
           localStorage.setItem('myDictionary', JSON.stringify(this.myDictionary));
           this.showToastNotification('Terhapus.', 'green');
         }
+      },
+
+      // Kirim SATU kata ke Sheet dataKamus segera setelah disimpan ke kamus lokal.
+      // Dipanggil otomatis dari addToMyDictionary(). Memakai skema kolom yang sama
+      // dengan syncDictionaryToSheet()/dedupeKamusSheet() (id, user, KataArab, dst).
+      async _autoSyncOneWord(item) {
+        const TAG = '[AUTO-SYNC]';
+        const norm = s => String(s === undefined || s === null ? '' : s).normalize('NFC').trim();
+        const fill = v => { const s = norm(v); return s === '' ? '-' : s; };
+        const USER_ID = 'nu2883'; // sama dengan yang dipakai syncDictionaryToSheet()
+
+        const payload = {
+          'id':            fill(item.timestamp || Date.now()),
+          'user':          fill(USER_ID),
+          'KataArab':      fill(item.arab),
+          'Arti':          fill(item.arti),
+          'NoHarokat':     fill(item.noHarokat || item.arab),
+          'Kedudukan':     fill(item.kedudukan),
+          'Latin':         fill(item.latin),
+          'HarakatSalah1': fill(item.harakatSalah1),
+          'HarakatSalah2': fill(item.harakatSalah2),
+          'hal':           fill(item.hal)
+        };
+        const url = `${this.insertUrlBase}?action=insert&table=dataKamus&data=${encodeURIComponent(JSON.stringify(payload))}`;
+        if (url.length > 7000) { console.warn(TAG, 'URL terlalu panjang, dilewati:', item.arab); return; }
+
+        let res, text;
+        try {
+          res = await fetch(url, { method: 'GET', cache: 'no-store' });
+          text = await res.text();
+        } catch (e) {
+          console.warn(TAG, `Gagal kirim "${item.arab}" (jaringan):`, e.message, '— akan dicoba lagi lewat tombol Sync.');
+          return;
+        }
+
+        if (!res.ok) {
+          console.warn(TAG, `Gagal kirim "${item.arab}" (HTTP ${res.status}) — akan dicoba lagi lewat tombol Sync.`);
+          return;
+        }
+
+        let j = null;
+        try { j = JSON.parse(text); } catch(e) {}
+        const rejected = (j && (j.error || j.success === false || String(j.status).toLowerCase() === 'error'))
+          || (!j && /<html|error|exception/i.test(text));
+        if (rejected) {
+          console.warn(TAG, `Ditolak server untuk "${item.arab}":`, text.slice(0, 200));
+          return;
+        }
+
+        // Berhasil — tandai synced di localStorage
+        const idx = this.myDictionary.findIndex(d => d.timestamp === item.timestamp);
+        if (idx !== -1) {
+          this.myDictionary[idx].syncedToSheet = true;
+          localStorage.setItem('myDictionary', JSON.stringify(this.myDictionary));
+        }
+        console.log(TAG, `"${item.arab}" berhasil tersinkron ke Sheet.`);
       },
 
 /* ---- Sync kamus ke Google Sheet (table: dataKamus) ---- */
