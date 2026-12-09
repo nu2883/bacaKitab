@@ -15,7 +15,7 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@2.1.5/dist/tesseract.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 
   <style>
@@ -352,6 +352,7 @@
   
   <button @click="showDictionary=true; closeBubble();" class="nav-pill nav-pill-ghost">📚 Kamus</button>
   <button @click="showManualInput=true" class="nav-pill nav-pill-ghost">✍️ Input Manual</button>
+  <button @click="showScanKitab=true" class="nav-pill nav-pill-amber">📷 Scan Kitab</button>
   <button @click="isQuizMode = !isQuizMode" class="nav-pill nav-pill-indigo">
     {{ isQuizMode ? '✕ Kuis' : '🎯 Kuis' }}
   </button>
@@ -613,6 +614,96 @@
               📋 Copy
             </button>
           </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SCAN KITAB MODAL ===================== -->
+  <div v-if="showScanKitab" class="fixed inset-0 z-[9000] flex items-center justify-center bg-black bg-opacity-60">
+    <div class="bg-white w-[96%] max-w-2xl rounded-xl shadow-2xl flex flex-col" style="max-height:92vh">
+
+      <!-- Header -->
+      <div class="flex items-center justify-between px-4 py-3 border-b" style="background:#f4e2a3;border-radius:0.75rem 0.75rem 0 0">
+        <div class="font-bold text-amber-900">📷 Scan Kitab</div>
+        <button @click="showScanKitab=false" class="px-3 py-1 rounded bg-red-500 text-white text-sm">Tutup</button>
+      </div>
+
+      <div class="overflow-auto flex-1 p-4 space-y-5">
+
+        <!-- 1. Gambar -->
+        <div>
+          <p class="text-sm font-bold mb-2">1. Foto halaman kitab</p>
+          <input type="file" accept="image/*" ref="scanFile" @change="_scanPilihGambar" class="text-sm">
+          <div class="mt-2 flex items-center gap-2 flex-wrap">
+            <button @click="_scanTempelGambar" :disabled="scanSibuk"
+              class="px-3 py-1 rounded bg-amber-600 text-white text-xs font-semibold disabled:opacity-40">Tempel screenshot</button>
+            <span class="text-xs text-gray-400">atau tekan Ctrl+V</span>
+          </div>
+          <div v-if="scanGambar" class="mt-2">
+            <div class="flex items-center gap-2 text-xs text-gray-500">
+              Perbesar <input type="range" min="100" max="300" step="10" v-model.number="scanZoom">
+            </div>
+            <div style="max-height:35vh;overflow:auto" class="border rounded mt-1">
+              <img :src="scanGambar" :style="{ width: scanZoom + '%', maxWidth: 'none' }" alt="Foto halaman kitab">
+            </div>
+          </div>
+          <p v-else class="text-xs text-gray-400 mt-2">Pilih foto halaman kitab, atau tempel screenshot.</p>
+        </div>
+
+        <!-- 2. OCR -->
+        <div>
+          <p class="text-sm font-bold mb-2">2. Scan teks Arab</p>
+          <button @click="_scanJalankan" :disabled="!scanGambar || scanSibuk"
+            class="px-4 py-2 rounded bg-green-600 text-white text-sm font-semibold disabled:opacity-40">
+            {{ scanSibuk ? 'Membaca... ' + scanProgres + '%' : 'Scan teks Arab' }}
+          </button>
+          <textarea v-model="scanTeks" dir="rtl" rows="5" placeholder="Hasil scan muncul di sini, koreksi bila salah"
+            class="w-full border rounded-lg p-3 mt-2 focus:ring-2 focus:ring-amber-300 focus:outline-none"
+            style="font-family:'Amiri',serif;font-size:1.4rem;line-height:2"></textarea>
+        </div>
+
+        <!-- 3. Prompt -->
+        <div>
+          <p class="text-sm font-bold mb-2">3. Salin prompt ke Gemini</p>
+          <div class="flex gap-2 flex-wrap">
+            <button @click="_scanSalin(_scanPromptTeks(), 'teks')" :disabled="!scanTeks.trim()"
+              class="px-3 py-2 rounded bg-blue-600 text-white text-xs font-semibold disabled:opacity-40">📋 Copy prompt + teks</button>
+            <button @click="_scanSalin(_scanPromptGambar(), 'gambar')"
+              class="px-3 py-2 rounded bg-purple-600 text-white text-xs font-semibold">📋 Copy prompt untuk foto</button>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">Kalau hasil scan kacau, pakai "prompt untuk foto" lalu lampirkan fotonya di Gemini.</p>
+          <p v-if="scanPesan" class="text-xs text-green-700 mt-1">{{ scanPesan }}</p>
+          <textarea v-if="scanPromptManual" :value="scanPromptManual" readonly rows="5"
+            class="w-full border rounded-lg p-2 mt-2 text-xs font-mono" style="direction:ltr"></textarea>
+        </div>
+
+        <!-- 4. JSON -->
+        <div>
+          <p class="text-sm font-bold mb-2">4. Paste JSON dari Gemini</p>
+          <textarea v-model="scanJson" rows="6" placeholder='{"kata":[{"arab":"بِسْمِ اللهِ","arti":"dengan nama Allah"}, ...]}'
+            class="w-full border rounded-lg p-3 text-xs font-mono focus:ring-2 focus:ring-amber-300 focus:outline-none"
+            style="direction:ltr"></textarea>
+          <div v-if="scanJson.trim()" class="mt-2">
+            <div v-if="_scanParseJson()" class="text-xs text-green-700 bg-green-50 border border-green-200 rounded px-3 py-2">
+              ✅ JSON valid — {{ _scanParseJson().filter(k => k.arab !== 'NL').length }} kata
+            </div>
+            <div v-else class="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">
+              ❌ JSON tidak valid. Pastikan seluruh jawaban Gemini tersalin.
+            </div>
+          </div>
+          <div class="mt-3 flex gap-2 flex-wrap">
+            <button @click="_scanMuat(false)" :disabled="!_scanParseJson()"
+              class="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold disabled:opacity-40 hover:bg-amber-700 transition">
+              ▶ Tampilkan di Pembaca
+            </button>
+            <button @click="_scanMuat(true)" :disabled="!_scanParseJson()"
+              class="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold disabled:opacity-40 hover:bg-green-700 transition">
+              💾 Simpan & Tampilkan
+            </button>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">"Simpan" menaruhnya di Input Manual → Data Tersimpan.</p>
         </div>
 
       </div>
@@ -1149,6 +1240,20 @@
   const QUIZ_STATE_KEY      = 'quiz_state';
   const READ_STATE_KEY      = 'read_state'; // simpan posisi pause baca
 
+  // Aturan prompt untuk fitur Scan Kitab (dikirim ke Gemini)
+  const SCAN_ATURAN = `Rapikan dulu teks Arabnya: buang simbol, huruf latin, angka nyasar, dan coretan sisa hasil scan; sambungkan kata yang terputus; perbaiki huruf yang jelas salah baca. Jangan mengarang kalimat. Jika suatu bagian tidak bisa dipastikan, tulis [?].
+Setelah itu pecah teks menjadi per kata. Gabungkan kata majemuk atau jar-majrur HANYA jika lebih mudah dipahami sebagai satu kesatuan makna.
+Aturan:
+- WAJIB: mudhaf dan mudhaf ilaih (idhafah) selalu dijadikan SATU item "arab" dengan satu "arti", jangan pernah dipisah. Ini juga berlaku untuk idhafah berantai (contoh: "مَالِكِ يَوْمِ الدِّينِ") dan mudhaf ilaih berupa dhamir (contoh: "كِتَابُهُ"). Jika didahului huruf jar, satukan sekalian (contoh: "فِي بَيْتِ اللهِ").
+- Sebelum menjawab, periksa ulang: tidak boleh ada mudhaf yang berdiri sendiri sebagai satu item.
+- Pertahankan urutan asli. Jangan ada kata yang dilewati, ditambah, atau diringkas.
+- Beri harakat lengkap pada setiap kata Arab sesuai kaidah nahwu dan sharaf, termasuk harakat akhir menurut i'rabnya. Perbaiki harakat yang salah.
+- "arti" berupa terjemah Indonesia yang singkat dan sesuai konteks kalimat.
+- Di setiap akhir kalimat atau ayat, sisipkan {"arab":"NL","arti":""}.
+- Jawab HANYA dengan JSON valid dalam satu blok kode, tanpa penjelasan.
+Format:
+{"kata":[{"arab":"بِسْمِ اللهِ","arti":"dengan nama Allah"},{"arab":"NL","arti":""}]}`;
+
   new Vue({
     el: '#app',
     data() {
@@ -1209,6 +1314,18 @@
         })(),
         manualSavedList: [],
         manualPromptSub: 'foto',
+
+        // Scan Kitab
+        showScanKitab: false,
+        scanGambar: '',
+        scanZoom: 100,
+        scanTeks: '',
+        scanSibuk: false,
+        scanProgres: 0,
+        scanPesan: '',
+        scanPromptManual: '',
+        scanJson: '',
+
         dictionarySortDir: 'desc',
         showArabic: true,
         showMeaning: true,
@@ -2008,7 +2125,148 @@ Teks Arab yang dianalisis:
 """`;
       },
 
+      /* ---- Scan Kitab ---- */
+      _scanPakaiGambar(file) {
+        if (!file) return;
+        if (this.scanGambar) URL.revokeObjectURL(this.scanGambar);
+        this.scanGambar = URL.createObjectURL(file);
+        this.scanTeks = '';
+      },
+      _scanPilihGambar(e) {
+        const f = e.target.files && e.target.files[0];
+        if (f) this._scanPakaiGambar(f);
+      },
+      async _scanTempelGambar() {
+        try {
+          for (const item of await navigator.clipboard.read()) {
+            const tipe = item.types.find(t => t.startsWith('image/'));
+            if (tipe) {
+              if (this.$refs.scanFile) this.$refs.scanFile.value = '';
+              this._scanPakaiGambar(await item.getType(tipe));
+              return;
+            }
+          }
+          alert('Clipboard tidak berisi gambar. Salin screenshot dulu.');
+        } catch (e) {
+          alert('Browser tidak mengizinkan akses clipboard. Coba Ctrl+V, atau upload filenya.');
+        }
+      },
+      // Perbesar gambar kecil dan jadikan hitam-putih agar OCR lebih terbantu
+      _scanSiapkanGambar() {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const skala = Math.min(2, Math.max(1, 1800 / img.width));
+            const c = document.createElement('canvas');
+            c.width = img.width * skala;
+            c.height = img.height * skala;
+            const ctx = c.getContext('2d');
+            ctx.filter = 'grayscale(1) contrast(1.3)';
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            resolve(c);
+          };
+          img.onerror = () => reject(new Error('Gambar tidak bisa dibuka'));
+          img.src = this.scanGambar;
+        });
+      },
+      async _scanJalankan() {
+        this.scanSibuk = true;
+        this.scanProgres = 0;
+        this.scanPesan = '';
+        let worker;
+        try {
+          const canvas = await this._scanSiapkanGambar();
+          worker = await Tesseract.createWorker('ara', 1, {
+            logger: m => { if (m.status === 'recognizing text') this.scanProgres = Math.round(m.progress * 100); }
+          });
+          const { data } = await worker.recognize(canvas);
+          this.scanTeks = data.text.trim();
+          if (!this.scanTeks) alert('Tidak ada teks yang terbaca.');
+        } catch (e) {
+          alert('Scan gagal: ' + (e.message || e));
+        } finally {
+          if (worker) await worker.terminate();
+          this.scanSibuk = false;
+        }
+      },
+      _scanPromptTeks() {
+        return 'Kamu penerjemah kitab kuning. Terjemahkan teks Arab di bawah.\n' + SCAN_ATURAN + '\n\nTeks:\n' + this.scanTeks.trim();
+      },
+      _scanPromptGambar() {
+        return 'Kamu penerjemah kitab kuning. Baca teks Arab utama pada foto terlampir (abaikan makna gandul, catatan pinggir, dan nomor halaman), lalu terjemahkan. Tulis [?] untuk bagian yang tidak terbaca.\n' + SCAN_ATURAN;
+      },
+      async _scanSalin(isi, jenis) {
+        this.scanPromptManual = '';
+        try {
+          await navigator.clipboard.writeText(isi);
+          this.scanPesan = jenis === 'gambar'
+            ? 'Tersalin. Paste di Gemini dan lampirkan fotonya.'
+            : 'Tersalin. Paste di Gemini.';
+        } catch (e) {
+          this.scanPesan = 'Copy otomatis gagal, salin manual dari kotak di bawah.';
+          this.scanPromptManual = isi;
+        }
+      },
+      // Ambil bagian JSON saja (walau ikut ter-copy ``` atau kalimat pembuka), format {"kata":[...]} atau [...]
+      _scanParseJson() {
+        const t = this.scanJson.trim();
+        if (!t) return null;
+        try {
+          const awal  = t.search(/[\[{]/);
+          const akhir = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+          if (awal < 0 || akhir < awal) return null;
+          // Betulkan salah ketik Gemini yang sering muncul di penanda NL: "arti ""
+          const isi = t.slice(awal, akhir + 1).replace(/"arti\s+""/g, '"arti": ""');
+          const data = JSON.parse(isi);
+          const daftar = Array.isArray(data) ? data : data.kata;
+          if (!Array.isArray(daftar) || !daftar.length ||
+              !daftar.every(k => k && typeof k.arab === 'string')) return null;
+          return daftar;
+        } catch (e) { return null; }
+      },
+      // Kirim hasil Scan Kitab ke pembaca utama (dataAwal), opsional disimpan ke Data Tersimpan
+      _scanMuat(simpan) {
+        const arr = this._scanParseJson();
+        if (!arr) return;
+        const buangHarakat = s => String(s || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+        const normalized = this._normalizeManualData(arr.map(it => ({
+          ...it,
+          noHarokat: it.arab === 'NL' ? 'NL' : buangHarakat(it.arab)
+        })));
+        const jumlah = normalized.filter(k => k.arab !== 'NL').length;
 
+        let pesan = `✅ ${jumlah} kata dari Scan Kitab ditampilkan.`;
+        let tipe  = 'green';
+        if (simpan) {
+          const d = new Date(), pad = n => String(n).padStart(2,'0');
+          const nama = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}`;
+          try {
+            localStorage.setItem('manualData_' + nama, JSON.stringify(normalized));
+            pesan = `✅ ${jumlah} kata ditampilkan & disimpan sebagai "${nama}".`;
+          } catch (e) {
+            pesan = `✅ ${jumlah} kata ditampilkan, tapi gagal menyimpan (penyimpanan penuh).`;
+            tipe  = 'orange';
+          }
+        }
+
+        this.stopReading();
+        this.clearPause();
+        this.dataAwal  = normalized;
+        this.dataFetch = normalized;
+        this.feedback  = {};
+        this.answeredWordIndexes = [];
+        this.quizChoices = [];
+        this.quizActiveIndex = null;
+        try {
+          localStorage.setItem(NAHWU_STORAGE_KEY, JSON.stringify(normalized));
+          localStorage.removeItem(QUIZ_STATE_KEY);
+        } catch (e) {}
+
+        this.isQuizMode    = false; // tampil di mode baca agar arti langsung terlihat
+        this.showScanKitab = false;
+        this.scanJson      = '';
+        this.showToastNotification(pesan, tipe);
+      },
 
       /* ---- API Key ---- */
       openApiKeyModal()  { this.tempApiKey = localStorage.getItem(API_KEY_STORAGE_KEY) || ''; this.showApiKeyModal = true; },
@@ -2803,6 +3061,18 @@ ${txt}`;
         window.speechSynthesis.getVoices();
         window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
       }
+
+      // Scan Kitab: Ctrl+V gambar saat modal terbuka (paste teks biasa tetap normal)
+      document.addEventListener('paste', e => {
+        if (!this.showScanKitab) return;
+        const item = Array.from((e.clipboardData && e.clipboardData.items) || [])
+          .find(i => i.type.startsWith('image/'));
+        if (!item) return;
+        e.preventDefault();
+        if (this.scanSibuk) return;
+        if (this.$refs.scanFile) this.$refs.scanFile.value = '';
+        this._scanPakaiGambar(item.getAsFile());
+      });
     },
 
     beforeUnmount() {
