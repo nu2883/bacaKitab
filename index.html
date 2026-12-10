@@ -277,6 +277,55 @@
       .word-nahwu   { font-size:.55rem; max-width:10ch; padding:1px 5px; }
       .word-stack   { margin:0 .25rem .45rem .25rem; }
     }
+
+    /* ===== Scan Kitab: tampilan dua sisi ===== */
+    .sk-root { position:fixed; inset:0; z-index:150; overflow:auto; background:#f6efdc; color:#2b2418; padding:16px 16px 120px; font-family:system-ui,sans-serif; }
+    .sk-root .sk-main { max-width:1400px; margin:auto; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start; }
+    .sk-root section.sk-card { background:#fffaf0; border:1px solid #e0d3ae; border-radius:12px; padding:14px; margin-bottom:14px; }
+    .sk-root h2 { font-size:16px; margin:0 0 10px; font-weight:700; }
+    .sk-root button { background:#2f6b4f; color:#fff; border:0; border-radius:8px; padding:10px 14px; margin:8px 6px 0 0; cursor:pointer; font-size:14px; }
+    .sk-root button:disabled { opacity:.5; cursor:not-allowed; }
+    .sk-root, .sk-root * { box-sizing:border-box; }
+    .sk-root textarea { width:100%; min-height:130px; margin-top:8px; padding:10px; border:1px solid #cdbd8f; border-radius:8px; background:#fff; font-size:13px; }
+    .sk-root textarea.sk-arab { font-family:'Amiri',serif; font-size:24px; line-height:2; }
+    .sk-root small { color:#6b5d3c; }
+    .sk-root .sk-img { display:block; max-width:none; margin-top:8px; border-radius:8px; }
+    .sk-root .sk-kepala { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .sk-root .sk-kepala h2 { margin:0; }
+    .sk-root .sk-mode { white-space:nowrap; }
+    .sk-root .sk-mode button { margin:0 0 0 4px; padding:6px 10px; background:#8a7a52; }
+    .sk-root .sk-mode button.sk-on { background:#2f6b4f; }
+    .sk-root .sk-mode button.sk-tutup { background:#b3261e; margin-left:10px; }
+    .sk-root .sk-kiri.sk-card { position:sticky; top:8px; max-height:calc(100vh - 16px); overflow:auto; margin:0; }
+    .sk-root .sk-kiri.sk-kecil.sk-card { max-height:none; margin-bottom:8px; }
+    .sk-root .sk-kanan.sk-kecil .sk-kepala-kanan { margin-bottom:8px; }
+    .sk-root .sk-kepala-kanan { position:sticky; top:8px; z-index:5; box-shadow:0 2px 8px #0001; transition:padding .15s; }
+    .sk-root .sk-kepala-kanan.sk-mengecil { padding:4px 10px; }
+    .sk-root .sk-kepala-kanan.sk-mengecil h2 { font-size:13px; }
+    .sk-root .sk-kepala-kanan.sk-mengecil .sk-mode button { padding:3px 8px; font-size:12px; }
+    .sk-root .sk-kanan.sk-penuh .sk-kepala-kanan { top:0; }
+    .sk-root .sk-main.sk-ada-kecil { display:block; }
+    .sk-root .sk-panel.sk-penuh { position:fixed !important; inset:0; z-index:60; max-height:none !important; margin:0; border-radius:0; overflow:auto; background:#f6efdc; padding:12px 12px 120px; box-shadow:none; }
+    .sk-root .sk-kiri.sk-penuh { background:#fffaf0; }
+    .sk-root .sk-ok  { font-size:12px; color:#166534; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; padding:6px 10px; margin-top:8px; }
+    .sk-root .sk-err { font-size:12px; color:#b00020; background:#fef2f2; border:1px solid #fecaca; border-radius:6px; padding:6px 10px; margin-top:8px; }
+    .sk-root .sk-kontrol { position:fixed; bottom:8px; left:50%; transform:translateX(-50%); width:min(820px, calc(100vw - 16px)); z-index:100; background:#fffaf0f2; border:1px solid #cdbd8f; border-radius:12px; box-shadow:0 4px 16px #0003; padding:8px 10px; display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; }
+    .sk-root .sk-kontrol button { margin:0; padding:8px 12px; }
+    .sk-root .sk-kontrol .sk-ukuran { display:inline-flex; align-items:center; gap:4px; font-size:13px; }
+    .sk-root .sk-kontrol .sk-ukuran select { padding:4px 6px; border:1px solid #cdbd8f; border-radius:6px; background:#fff; }
+    .sk-root .sk-kontrol .sk-ciut { margin-left:auto; background:#8a7a52; }
+    .sk-root .sk-pojok { position:fixed; bottom:12px; right:12px; z-index:100; width:48px; height:48px; padding:0; margin:0; border-radius:50%; font-size:20px; opacity:.45; transition:opacity .2s; }
+    .sk-root .sk-pojok:hover, .sk-root .sk-pojok:focus-visible { opacity:1; }
+    @media (max-width:800px) {
+      .sk-root .sk-main { display:block; }
+      .sk-root .sk-main .sk-baca { scroll-margin-top:calc(42vh + 16px); }
+      .sk-root .sk-main.sk-ada-kecil .sk-baca { scroll-margin-top:70px; }
+      .sk-root .sk-main .sk-kepala-kanan { top:calc(var(--kiri-h, 0px) + 16px); }
+      .sk-root .sk-main .sk-kanan.sk-penuh .sk-kepala-kanan { top:0; }
+      .sk-root .sk-kiri.sk-card { max-height:42vh; margin-bottom:14px; z-index:2; box-shadow:0 4px 10px #0002; }
+      .sk-root .sk-kiri.sk-kecil.sk-card { max-height:none; }
+      .sk-root .sk-main [data-key] { scroll-margin-top:calc(var(--kiri-h, 0px) + 60px); }
+    }
   </style>
 </head>
 
@@ -290,7 +339,7 @@
   </div>
 
   <!-- Toggle header button -->
-  <button @click="toggleHeader"
+  <button v-show="!showScanKitab" @click="toggleHeader"
     @mousedown="isButtonHeld=true" @mouseup="isButtonHeld=false"
     @touchstart="isButtonHeld=true" @touchend="isButtonHeld=false"
     :class="{'opacity-20': isButtonTransparent}"
@@ -620,94 +669,139 @@
     </div>
   </div>
 
-  <!-- ===================== SCAN KITAB MODAL ===================== -->
-  <div v-if="showScanKitab" class="fixed inset-0 z-[9000] flex items-center justify-center bg-black bg-opacity-60">
-    <div class="bg-white w-[96%] max-w-2xl rounded-xl shadow-2xl flex flex-col" style="max-height:92vh">
+  <!-- ===================== SCAN KITAB (DUA SISI) ===================== -->
+  <div v-if="showScanKitab" class="sk-root" ref="scanRoot" @scroll.passive="_scanGeser">
+    <main class="sk-main" ref="scanMain" :class="{ 'sk-ada-kecil': scanModeKiri === 'kecil' || scanModeKanan === 'kecil' }">
 
-      <!-- Header -->
-      <div class="flex items-center justify-between px-4 py-3 border-b" style="background:#f4e2a3;border-radius:0.75rem 0.75rem 0 0">
-        <div class="font-bold text-amber-900">📷 Scan Kitab</div>
-        <button @click="showScanKitab=false" class="px-3 py-1 rounded bg-red-500 text-white text-sm">Tutup</button>
+      <!-- KIRI: dokumen asli -->
+      <section class="sk-card sk-kiri sk-panel" ref="scanKiri"
+        :class="{ 'sk-penuh': scanModeKiri === 'penuh', 'sk-kecil': scanModeKiri === 'kecil' }">
+        <div class="sk-kepala">
+          <h2>Dokumen asli</h2>
+          <span class="sk-mode">
+            <button :class="{ 'sk-on': scanModeKiri === 'kecil' }" @click="_scanSetMode('kiri','kecil')" title="Kecilkan" aria-label="Kecilkan dokumen asli">▁</button>
+            <button :class="{ 'sk-on': scanModeKiri === 'sejajar' }" @click="_scanSetMode('kiri','sejajar')" title="Berdampingan" aria-label="Tampilan berdampingan">◫</button>
+            <button :class="{ 'sk-on': scanModeKiri === 'penuh' }" @click="_scanSetMode('kiri','penuh')" title="Layar penuh" aria-label="Dokumen asli layar penuh">⛶</button>
+            <button class="sk-tutup" @click="showScanKitab=false" title="Tutup Scan Kitab" aria-label="Tutup Scan Kitab">✕</button>
+          </span>
+        </div>
+        <div v-show="scanModeKiri !== 'kecil'">
+          <input type="file" accept="image/*" ref="scanFile" @change="_scanPilihGambar">
+          <div>
+            <button @click="_scanTempelGambar" :disabled="scanSibuk">Tempel screenshot</button>
+            <small>atau tekan Ctrl+V</small>
+          </div>
+          <div v-if="scanGambar">
+            <small>Perbesar:</small>
+            <input type="range" min="100" max="300" step="10" v-model.number="scanZoom">
+            <img class="sk-img" :src="scanGambar" :style="{ width: scanZoom + '%' }" alt="Foto dokumen asli">
+          </div>
+          <div v-else><small>Pilih foto halaman kitab, atau tempel screenshot.</small></div>
+        </div>
+      </section>
+
+      <!-- KANAN: hasil dan baca -->
+      <div class="sk-kanan sk-panel" ref="scanKanan" @scroll.passive="_scanGeser"
+        :class="{ 'sk-penuh': scanModeKanan === 'penuh', 'sk-kecil': scanModeKanan === 'kecil' }">
+        <section class="sk-card sk-kepala sk-kepala-kanan" :class="{ 'sk-mengecil': scanDigulir }">
+          <h2>Hasil dan baca</h2>
+          <span class="sk-mode">
+            <button :class="{ 'sk-on': scanModeKanan === 'kecil' }" @click="_scanSetMode('kanan','kecil')" title="Kecilkan" aria-label="Kecilkan hasil">▁</button>
+            <button :class="{ 'sk-on': scanModeKanan === 'sejajar' }" @click="_scanSetMode('kanan','sejajar')" title="Berdampingan" aria-label="Tampilan berdampingan">◫</button>
+            <button :class="{ 'sk-on': scanModeKanan === 'penuh' }" @click="_scanSetMode('kanan','penuh')" title="Layar penuh" aria-label="Hasil layar penuh">⛶</button>
+            <button class="sk-tutup" @click="showScanKitab=false" title="Tutup Scan Kitab" aria-label="Tutup Scan Kitab">✕</button>
+          </span>
+        </section>
+
+        <div v-show="scanModeKanan !== 'kecil'">
+          <section class="sk-card">
+            <h2>1. Scan teks Arab</h2>
+            <div>
+              <button @click="_scanJalankan" :disabled="!scanGambar || scanSibuk">{{ scanSibuk ? 'Membaca... ' + scanProgres + '%' : 'Scan teks Arab' }}</button>
+            </div>
+            <textarea v-model="scanTeks" class="sk-arab" dir="rtl" placeholder="Hasil scan muncul di sini, koreksi bila salah"></textarea>
+          </section>
+
+          <section class="sk-card">
+            <h2>2. Salin prompt ke Gemini</h2>
+            <button @click="_scanSalin(_scanPromptTeks(), 'teks')" :disabled="!scanTeks.trim()">Copy prompt + teks</button>
+            <button @click="_scanSalin(_scanPromptGambar(), 'gambar')">Copy prompt untuk foto</button>
+            <div><small>Kalau hasil scan kacau: pakai "prompt untuk foto", lalu lampirkan fotonya di Gemini.</small></div>
+            <div v-if="scanPesan">{{ scanPesan }}</div>
+            <textarea v-if="scanPromptManual" :value="scanPromptManual" readonly></textarea>
+          </section>
+
+          <section class="sk-card">
+            <h2>3. Masukkan JSON dari Gemini</h2>
+            <input type="file" accept=".json,.txt,application/json" @change="_scanPilihJson">
+            <textarea ref="scanKotakJson" v-model="scanJson" placeholder="...atau paste JSON di sini"></textarea>
+            <div v-if="scanJson.trim()">
+              <div v-if="_scanParseJson()" class="sk-ok">✅ JSON valid — {{ _scanParseJson().filter(k => k.arab !== 'NL').length }} kata</div>
+              <div v-else class="sk-err">❌ JSON tidak valid. Pastikan seluruh jawaban Gemini tersalin.</div>
+            </div>
+            <button @click="_scanMuat(false)" :disabled="!_scanParseJson()">Tampilkan</button>
+            <button @click="_scanMuat(true)" :disabled="!_scanParseJson()">Simpan & Tampilkan</button>
+            <button @click="_scanHapusJson" :disabled="!scanJson">Hapus</button>
+            <div><small>"Simpan" menaruhnya di Input Manual → Data Tersimpan.</small></div>
+          </section>
+
+          <section v-if="dataAwal.length" class="sk-card sk-baca" ref="scanBaca">
+            <h2>4. Baca</h2>
+            <div><small>Tombol baca, kecepatan, jeda, dan ukuran huruf ada di panel melayang. Setelah 5 detik tanpa sentuhan, panel menciut jadi tombol 🎛 di pojok kanan bawah.</small></div>
+            <div><small>Ketuk sebuah kata untuk melihat artinya, menyimpannya ke kamus, atau memulai baca dari kata itu.</small></div>
+            <div class="page-paragraph mt-2" :style="{ fontSize: fontSizeArabic + 'px' }" aria-live="polite">
+              <template v-for="(item, idx) in dataAwal">
+                <div v-if="item.noHarokat === 'NL' || item.arab === 'NL'"
+                  :key="'nl-'+idx" class="w-full" style="height:2rem; margin-bottom:0.5rem; border-top:1px dashed rgba(0,0,0,0.08)"></div>
+                <span v-else class="word-stack" :key="String(idx)" :data-key="String(idx)"
+                  :style="{ margin: '0 ' + wordSpacing + 'rem ' + lineSpacing + 'rem ' + wordSpacing + 'rem' }">
+                  <span class="arab-word rtl-text"
+                    :class="{
+                      'is-reading':   isSpeaking && activeWordIndex === String(idx),
+                      'is-paused':    !isSpeaking && pausedWordIndex === String(idx),
+                      'bg-yellow-200': activeBubble && clickedWordIndex === String(idx)
+                    }"
+                    @click.stop="handleWordClick(item, String(idx), $event)"
+                    tabindex="0" role="button">
+                    {{ showArabic ? (item.arab || item.noHarokat) : (item.noHarokat || item.arab) }}
+                  </span>
+                  <small class="word-meaning" :class="{ hidden: !(showMeaning || clickedWordIndex === String(idx)) }"
+                    :style="{ fontSize: fontSizeMeaning + 'px' }">{{ item.arti || '—' }}</small>
+                </span>
+              </template>
+            </div>
+          </section>
+        </div>
       </div>
+    </main>
 
-      <div class="overflow-auto flex-1 p-4 space-y-5">
-
-        <!-- 1. Gambar -->
-        <div>
-          <p class="text-sm font-bold mb-2">1. Foto halaman kitab</p>
-          <input type="file" accept="image/*" ref="scanFile" @change="_scanPilihGambar" class="text-sm">
-          <div class="mt-2 flex items-center gap-2 flex-wrap">
-            <button @click="_scanTempelGambar" :disabled="scanSibuk"
-              class="px-3 py-1 rounded bg-amber-600 text-white text-xs font-semibold disabled:opacity-40">Tempel screenshot</button>
-            <span class="text-xs text-gray-400">atau tekan Ctrl+V</span>
-          </div>
-          <div v-if="scanGambar" class="mt-2">
-            <div class="flex items-center gap-2 text-xs text-gray-500">
-              Perbesar <input type="range" min="100" max="300" step="10" v-model.number="scanZoom">
-            </div>
-            <div style="max-height:35vh;overflow:auto" class="border rounded mt-1">
-              <img :src="scanGambar" :style="{ width: scanZoom + '%', maxWidth: 'none' }" alt="Foto halaman kitab">
-            </div>
-          </div>
-          <p v-else class="text-xs text-gray-400 mt-2">Pilih foto halaman kitab, atau tempel screenshot.</p>
-        </div>
-
-        <!-- 2. OCR -->
-        <div>
-          <p class="text-sm font-bold mb-2">2. Scan teks Arab</p>
-          <button @click="_scanJalankan" :disabled="!scanGambar || scanSibuk"
-            class="px-4 py-2 rounded bg-green-600 text-white text-sm font-semibold disabled:opacity-40">
-            {{ scanSibuk ? 'Membaca... ' + scanProgres + '%' : 'Scan teks Arab' }}
-          </button>
-          <textarea v-model="scanTeks" dir="rtl" rows="5" placeholder="Hasil scan muncul di sini, koreksi bila salah"
-            class="w-full border rounded-lg p-3 mt-2 focus:ring-2 focus:ring-amber-300 focus:outline-none"
-            style="font-family:'Amiri',serif;font-size:1.4rem;line-height:2"></textarea>
-        </div>
-
-        <!-- 3. Prompt -->
-        <div>
-          <p class="text-sm font-bold mb-2">3. Salin prompt ke Gemini</p>
-          <div class="flex gap-2 flex-wrap">
-            <button @click="_scanSalin(_scanPromptTeks(), 'teks')" :disabled="!scanTeks.trim()"
-              class="px-3 py-2 rounded bg-blue-600 text-white text-xs font-semibold disabled:opacity-40">📋 Copy prompt + teks</button>
-            <button @click="_scanSalin(_scanPromptGambar(), 'gambar')"
-              class="px-3 py-2 rounded bg-purple-600 text-white text-xs font-semibold">📋 Copy prompt untuk foto</button>
-          </div>
-          <p class="text-xs text-gray-400 mt-1">Kalau hasil scan kacau, pakai "prompt untuk foto" lalu lampirkan fotonya di Gemini.</p>
-          <p v-if="scanPesan" class="text-xs text-green-700 mt-1">{{ scanPesan }}</p>
-          <textarea v-if="scanPromptManual" :value="scanPromptManual" readonly rows="5"
-            class="w-full border rounded-lg p-2 mt-2 text-xs font-mono" style="direction:ltr"></textarea>
-        </div>
-
-        <!-- 4. JSON -->
-        <div>
-          <p class="text-sm font-bold mb-2">4. Paste JSON dari Gemini</p>
-          <textarea v-model="scanJson" rows="6" placeholder='{"kata":[{"arab":"بِسْمِ اللهِ","arti":"dengan nama Allah"}, ...]}'
-            class="w-full border rounded-lg p-3 text-xs font-mono focus:ring-2 focus:ring-amber-300 focus:outline-none"
-            style="direction:ltr"></textarea>
-          <div v-if="scanJson.trim()" class="mt-2">
-            <div v-if="_scanParseJson()" class="text-xs text-green-700 bg-green-50 border border-green-200 rounded px-3 py-2">
-              ✅ JSON valid — {{ _scanParseJson().filter(k => k.arab !== 'NL').length }} kata
-            </div>
-            <div v-else class="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">
-              ❌ JSON tidak valid. Pastikan seluruh jawaban Gemini tersalin.
-            </div>
-          </div>
-          <div class="mt-3 flex gap-2 flex-wrap">
-            <button @click="_scanMuat(false)" :disabled="!_scanParseJson()"
-              class="px-4 py-2 rounded-lg bg-amber-600 text-white text-sm font-semibold disabled:opacity-40 hover:bg-amber-700 transition">
-              ▶ Tampilkan di Pembaca
-            </button>
-            <button @click="_scanMuat(true)" :disabled="!_scanParseJson()"
-              class="px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold disabled:opacity-40 hover:bg-green-700 transition">
-              💾 Simpan & Tampilkan
-            </button>
-          </div>
-          <p class="text-xs text-gray-400 mt-1">"Simpan" menaruhnya di Input Manual → Data Tersimpan.</p>
-        </div>
-
+    <!-- Panel kontrol melayang (menciut otomatis jadi tombol 🎛) -->
+    <template v-if="dataAwal.length && !isSpeaking && !isPaused && scanModeKiri !== 'penuh'">
+      <button v-if="scanKontrolMenciut" class="sk-pojok" @click="_scanBukaKontrol" aria-label="Buka kontrol baca" title="Buka kontrol baca">🎛</button>
+      <div v-else class="sk-kontrol">
+        <button v-if="pausedWordIndex !== null" @click="resumeFromPause">▶ Lanjut dari kata ke-{{ Number(pausedWordIndex) + 1 }}</button>
+        <button v-if="pausedWordIndex !== null" @click="startReading(dataAwal, 0)">⏮ Dari awal</button>
+        <button v-else @click="startReading(dataAwal, 0)">🔊 Bacakan</button>
+        <label class="sk-ukuran">Kecepatan
+          <select v-model.number="readingSpeed">
+            <option :value="0.75">0.75×</option>
+            <option :value="1">1×</option>
+            <option :value="1.25">1.25×</option>
+            <option :value="1.5">1.5×</option>
+          </select>
+        </label>
+        <label class="sk-ukuran">Jeda
+          <input type="range" min="0" max="3000" step="100" v-model.number="readingDelayWord" style="width:90px">
+          {{ readingDelayWord }} ms
+        </label>
+        <span class="sk-ukuran">Huruf
+          <button @click="changeFontSize(-2)" aria-label="Perkecil huruf">A−</button>
+          <button @click="changeFontSize(2)" aria-label="Perbesar huruf">A+</button>
+        </span>
+        <button @click="showMeaning = !showMeaning">{{ showMeaning ? 'Sembunyikan arti' : 'Tampilkan arti' }}</button>
+        <button class="sk-ciut" @click="_scanCiutkanKontrol" aria-label="Ciutkan kontrol" title="Ciutkan">✕</button>
       </div>
-    </div>
+    </template>
   </div>
 
 <!-- ===================== DICTIONARY MODAL ===================== -->
@@ -1052,7 +1146,7 @@
 
   <!-- ===================== MAIN: MODE NORMAL ===================== -->
   <br>
-  <div v-if="!isQuizMode" class="book">
+  <div v-if="!isQuizMode && !showScanKitab" class="book">
     <div v-if="currentSuratAyat" class="hal-sticky">
       <span class="inline-block px-4 py-1 rounded-full text-sm font-semibold"
         style="background:#f4e2a3;color:#78350f;border:1px solid #d97706;letter-spacing:0.05em">
@@ -1103,7 +1197,7 @@
   </div>
 
 <!-- ===================== MAIN: MODE KUIS ===================== -->
-  <div v-if="isQuizMode" class="book">
+  <div v-if="isQuizMode && !showScanKitab" class="book">
     <div v-if="currentSuratAyat" class="hal-sticky">
       <span class="inline-block px-4 py-1 rounded-full text-sm font-semibold"
         style="background:#f4e2a3;color:#78350f;border:1px solid #d97706;letter-spacing:0.05em">
@@ -1216,7 +1310,7 @@
   </div>
 
   <!-- Mini bar: saat tidak sedang baca tapi ada posisi pause tersimpan -->
-  <div v-if="!isSpeaking && !isPaused && pausedWordIndex !== null" class="mini-resume-bar">
+  <div v-if="!isSpeaking && !isPaused && pausedWordIndex !== null && !showScanKitab" class="mini-resume-bar">
     <span>⏸ Terakhir dibaca: kata ke-{{ Number(pausedWordIndex)+1 }}</span>
     <button @click="resumeFromPause" style="background:#22c55e;color:#fff">▶ Lanjut dari sini</button>
     <button @click="clearPause" style="background:#475569;color:#fff">× Hapus</button>
@@ -1325,6 +1419,10 @@ Format:
         scanPesan: '',
         scanPromptManual: '',
         scanJson: '',
+        scanModeKiri: 'sejajar',   // 'kecil' | 'sejajar' | 'penuh'
+        scanModeKanan: 'sejajar',
+        scanDigulir: false,
+        scanKontrolMenciut: false,
 
         dictionarySortDir: 'desc',
         showArabic: true,
@@ -1486,6 +1584,22 @@ Format:
       dictQuizBatchSize() { this.dictQuizLastResult = null; },
       dictQuizMode()      { this.dictQuizLastResult = null; },
       dictionarySortDir() { this.dictQuizLastResult = null; },
+      showScanKitab(v) {
+        if (v) {
+          this.scanKontrolMenciut = false;
+          this._scanMulaiTimer();
+          this.$nextTick(() => {
+            this._scanUkurKiri();
+            if (window.ResizeObserver && this.$refs.scanKiri) {
+              this._scanRO = new ResizeObserver(() => this._scanUkurKiri());
+              this._scanRO.observe(this.$refs.scanKiri);
+            }
+          });
+        } else {
+          clearTimeout(this._scanTimer);
+          if (this._scanRO) { this._scanRO.disconnect(); this._scanRO = null; }
+        }
+      },
     },
 
     methods: {
@@ -2224,11 +2338,62 @@ Teks Arab yang dianalisis:
           return daftar;
         } catch (e) { return null; }
       },
-      // Kirim hasil Scan Kitab ke pembaca utama (dataAwal), opsional disimpan ke Data Tersimpan
+      /* ---- Scan Kitab: layout dua sisi ---- */
+      _scanSetMode(sisi, mode) {
+        if (mode === 'sejajar') { // berdampingan = kedua sisi tampil normal
+          this.scanModeKiri = 'sejajar';
+          this.scanModeKanan = 'sejajar';
+        } else if (sisi === 'kiri') this.scanModeKiri = mode;
+        else this.scanModeKanan = mode;
+        this.$nextTick(() => { this._scanUkurKiri(); this._scanGeser(); });
+      },
+      // Tinggi panel kiri dipakai CSS (mobile) agar judul kanan menempel tepat di bawahnya
+      _scanUkurKiri() {
+        const k = this.$refs.scanKiri, m = this.$refs.scanMain;
+        if (k && m) m.style.setProperty('--kiri-h', (this.scanModeKiri === 'penuh' ? 0 : k.offsetHeight) + 'px');
+      },
+      // Judul "Hasil dan baca" mengecil saat digulir
+      _scanGeser() {
+        const el = this.scanModeKanan === 'penuh' ? this.$refs.scanKanan : this.$refs.scanRoot;
+        this.scanDigulir = !!el && el.scrollTop > 30;
+      },
+      _scanMulaiTimer() {
+        clearTimeout(this._scanTimer);
+        this._scanTimer = setTimeout(() => { this.scanKontrolMenciut = true; }, 5000);
+      },
+      // Sentuhan saat panel terbuka menunda penciutan; saat sudah menciut hanya tombol 🎛 yang membukanya
+      _scanAktifkan() {
+        if (this.showScanKitab && !this.scanKontrolMenciut) this._scanMulaiTimer();
+      },
+      _scanBukaKontrol() {
+        this.scanKontrolMenciut = false;
+        this._scanMulaiTimer();
+      },
+      _scanCiutkanKontrol() {
+        clearTimeout(this._scanTimer);
+        this.scanKontrolMenciut = true;
+      },
+      _scanPilihJson(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const pembaca = new FileReader();
+        pembaca.onload = () => {
+          this.scanJson = String(pembaca.result || '');
+          if (this._scanParseJson()) this._scanMuat(false);
+        };
+        pembaca.readAsText(file);
+        e.target.value = '';
+      },
+      _scanHapusJson() {
+        this.scanJson = '';
+        this.$nextTick(() => { if (this.$refs.scanKotakJson) this.$refs.scanKotakJson.focus(); });
+      },
+      // Kirim hasil Scan Kitab ke pembaca (dataAwal), opsional disimpan ke Data Tersimpan.
+      // Layar Scan Kitab tetap terbuka: hasilnya muncul di bagian "4. Baca" di sisi kanan.
       _scanMuat(simpan) {
         const arr = this._scanParseJson();
         if (!arr) return;
-        const buangHarakat = s => String(s || '').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '');
+        const buangHarakat = s => String(s || '').replace(/[ً-ٰٟۖ-ۭـ]/g, '');
         const normalized = this._normalizeManualData(arr.map(it => ({
           ...it,
           noHarokat: it.arab === 'NL' ? 'NL' : buangHarakat(it.arab)
@@ -2262,10 +2427,16 @@ Teks Arab yang dianalisis:
           localStorage.removeItem(QUIZ_STATE_KEY);
         } catch (e) {}
 
-        this.isQuizMode    = false; // tampil di mode baca agar arti langsung terlihat
-        this.showScanKitab = false;
-        this.scanJson      = '';
+        this.isQuizMode = false; // setelah layar ini ditutup, pembaca utama tampil di mode baca
+        if (this.scanModeKiri === 'penuh')  this.scanModeKiri  = 'sejajar';
+        if (this.scanModeKanan === 'kecil') this.scanModeKanan = 'sejajar';
+        this._scanBukaKontrol();
         this.showToastNotification(pesan, tipe);
+        this.$nextTick(() => {
+          this._scanUkurKiri();
+          const el = this.$refs.scanBaca;
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
       },
 
       /* ---- API Key ---- */
@@ -3073,6 +3244,10 @@ ${txt}`;
         if (this.$refs.scanFile) this.$refs.scanFile.value = '';
         this._scanPakaiGambar(item.getAsFile());
       });
+
+      // Scan Kitab: sentuhan apa pun menunda penciutan panel kontrol melayang
+      ['pointerdown', 'keydown', 'wheel', 'touchstart', 'input'].forEach(ev =>
+        document.addEventListener(ev, this._scanAktifkan, { capture: true, passive: true }));
     },
 
     beforeUnmount() {
